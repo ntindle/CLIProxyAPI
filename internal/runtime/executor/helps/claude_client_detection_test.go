@@ -749,3 +749,29 @@ func TestDetectClaudeCodeRequestAcceptsBackgroundSessionXApp(t *testing.T) {
 		}
 	})
 }
+
+func TestForkMeasuredHelperAcceptsLegacyAndCurrentTuples(t *testing.T) {
+	cfg := &config.Config{}
+	legacy := nativeClaudeClientFloorProfile(cfg)
+	current := defaultClaudeDeviceProfile(cfg)
+	for _, tc := range []struct {
+		name    string
+		profile ClaudeDeviceProfile
+		want    bool
+	}{
+		{"legacy", legacy, true},
+		{"current", current, true},
+		{"mixed", ClaudeDeviceProfile{UserAgent: current.UserAgent, PackageVersion: legacy.PackageVersion, RuntimeVersion: current.RuntimeVersion}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			headers := measuredClaudeCodeHelperHeaders(claudeCodeHelperBetaProfile(true))
+			headers.Set("User-Agent", tc.profile.UserAgent)
+			headers.Set("X-Stainless-Package-Version", tc.profile.PackageVersion)
+			headers.Set("X-Stainless-Runtime-Version", tc.profile.RuntimeVersion)
+			got := DetectClaudeCodeRequest(headers, measuredClaudeCodeMinimalHelperPayload(), false, cfg)
+			if got.HelperProfile != tc.want || got.Confirmed != tc.want {
+				t.Fatalf("helper=%v confirmed=%v, want %v", got.HelperProfile, got.Confirmed, tc.want)
+			}
+		})
+	}
+}

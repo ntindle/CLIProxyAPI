@@ -473,7 +473,10 @@ func measuredClaudeCodeHelperHeadersMatch(headers http.Header, cfg *config.Confi
 		candidate.version = version
 		candidate.hasVersion = true
 	}
-	if !meetsClaudeDeviceProfileBaseline(candidate, profile) {
+	// Keep the measured legacy tuple as well as upstream's current tuple.
+	// Do not accept arbitrary mixtures of their SDK and runtime headers.
+	if !meetsClaudeDeviceProfileBaseline(candidate, profile) &&
+		!meetsClaudeDeviceProfileBaseline(candidate, defaultClaudeDeviceProfile(cfg)) {
 		return false
 	}
 	// Claude Code 2.1.258 (@anthropic-ai/sdk 0.112.1), measured 2026-09-02 on the
