@@ -58,7 +58,7 @@ type configCommit struct {
 
 type routingRuntimeState struct {
 	strategy                      string
-	fillFirstSoonestReset bool
+	fillFirstSoonestReset         bool
 	sessionAffinity               bool
 	sessionAffinityTTL            time.Duration
 	sessionAffinitySubagents      bool
@@ -243,7 +243,9 @@ func (s *Service) applyConfigRuntime(ctx context.Context, commit configCommit, s
 	}
 	s.applyDiscoveryConfigContext(ctx, cfg)
 	if s.kvStoreManaged.Load() {
-		s.applyKVStoreConfig(cfg)
+		if errKV := s.applyKVStoreConfig(cfg); errKV != nil {
+			log.Warnf("local kv store hot-reload did not take effect: %v", errKV)
+		}
 	}
 	if errContext := ctx.Err(); errContext != nil {
 		return false
